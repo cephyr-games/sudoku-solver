@@ -57,9 +57,6 @@ impl Grid {
     pub fn get_flat(&self, index: usize) -> Option<Digit> {
         self.cells[index]
     }
-    pub fn set(&mut self, row: usize, col: usize, value: Option<Digit>) {
-        self.set_flat(col + 9 * row, value);
-    }
     pub fn set_flat(&mut self, index: usize, value: Option<Digit>) {
         self.cells[index] = value;
     }

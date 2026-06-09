@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use crate::{board::Grid, solver::Solver};
 
 mod board;
@@ -12,11 +14,13 @@ fn main() {
             println!("Decoded Sudoku with {} inital Symbols", count);
             println!("{}", g);
             let mut solver = Solver::new(g);
+            let start = Instant::now();
             let solved = solver.solve();
+            let duration = start.elapsed();
             if solved {
-                println!("Solved!");
+                println!("Solved in {:?}!", duration);
             } else {
-                println!("Solver failed :(");
+                println!("Solver failed :( ({:?})", duration);
             }
             println!("{}", solver.grid());
         }
