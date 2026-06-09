@@ -18,9 +18,9 @@ fn main() {
             let solved = solver.solve();
             let duration = start.elapsed();
             if solved {
-                println!("Solved in {:?}!", duration);
+                println!("Solved in {:0.4?}!", duration);
             } else {
-                println!("Solver failed :( ({:?})", duration);
+                println!("Solver failed :( ({:0.4?})", duration);
             }
             println!("{}", solver.grid());
         }

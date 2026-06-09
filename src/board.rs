@@ -47,6 +47,7 @@ impl TryFrom<u8> for Digit {
         }
     }
 }
+#[derive(Clone)]
 pub struct Grid {
     cells: [Option<Digit>; 81],
 }
@@ -75,18 +76,18 @@ impl Grid {
         }
         Ok(Self { cells })
     }
-    pub fn rcb_of(i: usize) -> (usize, usize, usize) {
-        (Self::row_of(i), Self::col_of(i), Self::box_of(i))
+    pub const fn rcb_of(i: usize) -> (usize, usize, usize) {
+        (Grid::row_of(i), Grid::col_of(i), Grid::box_of(i))
     }
-    pub fn row_of(i: usize) -> usize {
+    pub const fn row_of(i: usize) -> usize {
         i / 9
     }
-    pub fn col_of(i: usize) -> usize {
+    pub const fn col_of(i: usize) -> usize {
         i % 9
     }
-    pub fn box_of(i: usize) -> usize {
-        let row = Self::row_of(i);
-        let col = Self::col_of(i);
+    pub const fn box_of(i: usize) -> usize {
+        let row = Grid::row_of(i);
+        let col = Grid::col_of(i);
         (row / 3) * 3 + (col / 3)
     }
     pub fn count_fixed(&self) -> u8 {
