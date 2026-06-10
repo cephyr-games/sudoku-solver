@@ -26,6 +26,7 @@ impl Solver {
     pub fn solve(&mut self) {
         self.solve_from(0);
     }
+
     fn solve_from(&mut self, index: usize) -> bool {
         // check if the entire board is solved
         if index == 81 {
@@ -35,34 +36,26 @@ impl Solver {
         if self.grid.get_flat(index).is_some() {
             return self.solve_from(index + 1);
         }
-        let prev = self.clone();
         // try to apply human techniques to eliminate options
         if !self.apply_techniques() {
-            *self = prev;
             return false;
         }
         // then check again
         if self.grid.get_flat(index).is_some() {
-            let solvable = self.solve_from(index + 1);
-            if !solvable {
-                *self = prev;
-            }
-            return solvable;
+            return self.solve_from(index + 1);
         }
         // try every possible digit and backtrack
         for d in Digit::ALL {
             if self.is_valid(index, d.index()) {
-                let prev_backtrace = self.clone();
+                let prev = self.clone();
                 self.set_cell(index, d);
                 if self.solve_from(index + 1) {
                     return true;
                 } else {
-                    *self = prev_backtrace;
+                    *self = prev;
                 }
             }
         }
-        // the board is not solvable, revert all changes
-        *self = prev;
         false
     }
     fn apply_techniques(&mut self) -> bool {
@@ -142,15 +135,12 @@ impl Solver {
         }
         true
     }
-    #[inline(always)]
     fn row_box_candidates(&self, offset: usize) -> u16 {
         self.candidates[offset] | self.candidates[offset + 1] | self.candidates[offset + 2]
     }
-    #[inline(always)]
     fn col_box_candidates(&self, offset: usize) -> u16 {
         self.candidates[offset] | self.candidates[offset + 9] | self.candidates[offset + 18]
     }
-    #[inline(always)]
     fn apply_last_candidate(&mut self, index: usize, candidate: u16) {
         let mut digit = 0;
         for d in 0..9 {

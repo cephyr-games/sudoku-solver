@@ -195,19 +195,15 @@ impl Grid {
         }
         Ok(Self { cells })
     }
-    #[inline(always)]
     pub const fn rcb_of(i: usize) -> (usize, usize, usize) {
         (Grid::row_of(i), Grid::col_of(i), Grid::box_of(i))
     }
-    #[inline(always)]
     pub const fn row_of(i: usize) -> usize {
         i / 9
     }
-    #[inline(always)]
     pub const fn col_of(i: usize) -> usize {
         i % 9
     }
-    #[inline(always)]
     pub const fn box_of(i: usize) -> usize {
         let row = Grid::row_of(i);
         let col = Grid::col_of(i);
