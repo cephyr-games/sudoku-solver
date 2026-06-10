@@ -7,6 +7,7 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Write};
 
 mod board;
+mod lookup;
 mod solver;
 
 #[derive(Parser)]
@@ -24,7 +25,7 @@ enum Commands {
 }
 
 fn solve(puzzle: &str) -> String {
-    let grid = Grid::from_encoding(puzzle).unwrap();
+    let grid = Grid::from_encoding(puzzle);
     let mut solver = Solver::new(grid);
     solver.solve();
     solver.grid().encode()
