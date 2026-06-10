@@ -1,4 +1,4 @@
-use crate::board::{Digit, Grid, BOX_ROW_PEERS, PEERS};
+use crate::board::{Digit, Grid, BOX_COL_PEERS, BOX_ROW_PEERS, PEERS};
 
 #[derive(Clone)]
 pub struct Solver {
@@ -79,32 +79,7 @@ impl Solver {
             // apply if only one candidate remains
             if self.candidates[i].count_ones() == 1 {
                 self.apply_last_candidate(i, self.candidates[i]);
-                // continue;
             }
-            // let mut candidates_overlap = self.candidates[i];
-            // for j in 0..2 {
-            //     candidates_overlap |= self.candidates[BOX_ROW_PEERS[i].in_box_and_row[j]];
-            // }
-            // let mut candidates_row = 0;
-            // for j in 0..6 {
-            //     candidates_row |= self.candidates[BOX_ROW_PEERS[i].in_row_not_box[j]];
-            // }
-            // let mut candidates_box = 0;
-            // for j in 0..6 {
-            //     candidates_box |= self.candidates[BOX_ROW_PEERS[i].in_box_not_row[j]];
-            // }
-            // let mask_box = !(candidates_overlap & !candidates_row);
-            // if candidates_box & mask_box != candidates_box {
-            //     for peer in BOX_ROW_PEERS[i].in_box_not_row {
-            //         self.candidates[peer] &= mask_box;
-            //     }
-            // }
-            // let mask_row = !(candidates_overlap & !candidates_box);
-            // if candidates_row & mask_row != candidates_row {
-            //     for peer in BOX_ROW_PEERS[i].in_row_not_box {
-            //         self.candidates[peer] &= mask_row;
-            //     }
-            // }
         }
         // check every row
         let row_box_candidates: [u16; 27] = std::array::from_fn(|i| self.row_box_candidates(i * 3));
@@ -124,14 +99,44 @@ impl Solver {
             };
             let mask_box = !(overlap & !row_only);
             if box_only & mask_box != box_only {
-                for peer in BOX_ROW_PEERS[i * 3].in_box_not_row {
+                for peer in BOX_ROW_PEERS[i].in_box_not_row {
                     self.candidates[peer] &= mask_box;
                 }
             }
             let mask_row = !(overlap & !box_only);
             if row_only & mask_row != row_only {
-                for peer in BOX_ROW_PEERS[i * 3].in_row_not_box {
+                for peer in BOX_ROW_PEERS[i].in_row_not_box {
                     self.candidates[peer] &= mask_row;
+                }
+            }
+        }
+        // check every column
+        let col_box_candidates: [u16; 27] =
+            std::array::from_fn(|i| self.col_box_candidates(i % 9 + (i / 9) * 27));
+        for i in 0..27 {
+            let overlap = col_box_candidates[i];
+            let col_only = match i / 9 {
+                0 => col_box_candidates[i + 9] | col_box_candidates[i + 18],
+                1 => col_box_candidates[i - 9] | col_box_candidates[i + 9],
+                2 => col_box_candidates[i - 18] | col_box_candidates[i - 9],
+                _ => unreachable!(),
+            };
+            let box_only = match i % 3 {
+                0 => col_box_candidates[i + 1] | col_box_candidates[i + 2],
+                1 => col_box_candidates[i - 1] | col_box_candidates[i + 1],
+                2 => col_box_candidates[i - 2] | col_box_candidates[i - 1],
+                _ => unreachable!(),
+            };
+            let mask_box = !(overlap & !col_only);
+            if box_only & mask_box != box_only {
+                for peer in BOX_COL_PEERS[i].in_box_not_col {
+                    self.candidates[peer] &= mask_box;
+                }
+            }
+            let mask_col = !(overlap & !box_only);
+            if col_only & mask_col != col_only {
+                for peer in BOX_COL_PEERS[i].in_col_not_box {
+                    self.candidates[peer] &= mask_col;
                 }
             }
         }
@@ -140,6 +145,10 @@ impl Solver {
     #[inline(always)]
     fn row_box_candidates(&self, offset: usize) -> u16 {
         self.candidates[offset] | self.candidates[offset + 1] | self.candidates[offset + 2]
+    }
+    #[inline(always)]
+    fn col_box_candidates(&self, offset: usize) -> u16 {
+        self.candidates[offset] | self.candidates[offset + 9] | self.candidates[offset + 18]
     }
     #[inline(always)]
     fn apply_last_candidate(&mut self, index: usize, candidate: u16) {
