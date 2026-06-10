@@ -47,6 +47,81 @@ impl TryFrom<u8> for Digit {
         }
     }
 }
+// For every index, give the indices that cannot have the same digit.
+pub const PEERS: [[usize; 20]; 81] = {
+    let mut result = [[0; 20]; 81];
+    let mut next = [0; 81];
+    let mut i = 0;
+    while i < 81 {
+        let (r, c, b) = Grid::rcb_of(i);
+        let mut j = 0;
+        while j < 9 {
+            let row_peer = j + 9 * r;
+            let column_peer = j * 9 + c;
+            let box_origin = (b % 3) * 3 + (b / 3) * 27;
+            let box_peer = box_origin + (j % 3) + (j / 3) * 9;
+            if row_peer != i {
+                result[i][next[i]] = row_peer;
+                next[i] += 1;
+            }
+            if column_peer != i {
+                result[i][next[i]] = column_peer;
+                next[i] += 1;
+            }
+            if box_peer != i && (Grid::row_of(box_peer) != r) && (Grid::col_of(box_peer) != c) {
+                result[i][next[i]] = box_peer;
+                next[i] += 1;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    result
+};
+#[derive(Debug)]
+pub struct BoxRowPeer {
+    pub in_box_and_row: [usize; 2],
+    pub in_box_not_row: [usize; 6],
+    pub in_row_not_box: [usize; 6],
+}
+impl BoxRowPeer {
+    pub const EMPTY: BoxRowPeer = BoxRowPeer {
+        in_box_and_row: [0; 2],
+        in_box_not_row: [0; 6],
+        in_row_not_box: [0; 6],
+    };
+}
+pub const BOX_ROW_PEERS: [BoxRowPeer; 81] = {
+    let mut result = [BoxRowPeer::EMPTY; 81];
+    let mut next = [(0, 0, 0); 81];
+    let mut i = 0;
+    while i < 81 {
+        let r = Grid::row_of(i);
+        let b = Grid::box_of(i);
+        let mut j = 0;
+        while j < 9 {
+            let row_peer = j + 9 * r;
+            let box_origin = (b % 3) * 3 + (b / 3) * 27;
+            let box_peer = box_origin + (j % 3) + (j / 3) * 9;
+            if row_peer != i {
+                if Grid::box_of(row_peer) == b {
+                    result[i].in_box_and_row[next[i].0] = row_peer;
+                    next[i].0 += 1;
+                } else {
+                    result[i].in_row_not_box[next[i].1] = row_peer;
+                    next[i].1 += 1;
+                }
+            }
+            if Grid::row_of(box_peer) != r {
+                result[i].in_box_not_row[next[i].2] = box_peer;
+                next[i].2 += 1;
+            }
+            j += 1;
+        }
+        i += 1;
+    }
+    result
+};
 #[derive(Clone)]
 pub struct Grid {
     cells: [Option<Digit>; 81],
@@ -76,19 +151,50 @@ impl Grid {
         }
         Ok(Self { cells })
     }
+    const ROW: [usize; 81] = {
+        let mut result = [0; 81];
+        let mut i = 0;
+        while i < 81 {
+            result[i] = i / 9;
+            i += 1;
+        }
+        result
+    };
+    const COL: [usize; 81] = {
+        let mut result = [0; 81];
+        let mut i = 0;
+        while i < 81 {
+            result[i] = i % 9;
+            i += 1;
+        }
+        result
+    };
+    const BOX: [usize; 81] = {
+        let mut result = [0; 81];
+        let mut i = 0;
+        while i < 81 {
+            let row = Grid::row_of(i);
+            let col = Grid::col_of(i);
+            result[i] = (row / 3) * 3 + (col / 3);
+            i += 1;
+        }
+        result
+    };
+    #[inline(always)]
     pub const fn rcb_of(i: usize) -> (usize, usize, usize) {
         (Grid::row_of(i), Grid::col_of(i), Grid::box_of(i))
     }
+    #[inline(always)]
     pub const fn row_of(i: usize) -> usize {
-        i / 9
+        Grid::ROW[i]
     }
+    #[inline(always)]
     pub const fn col_of(i: usize) -> usize {
-        i % 9
+        Grid::COL[i]
     }
+    #[inline(always)]
     pub const fn box_of(i: usize) -> usize {
-        let row = Grid::row_of(i);
-        let col = Grid::col_of(i);
-        (row / 3) * 3 + (col / 3)
+        Grid::BOX[i]
     }
     pub fn count_fixed(&self) -> u8 {
         let mut result = 0;
@@ -98,6 +204,20 @@ impl Grid {
             }
         }
         result
+    }
+    pub fn is_solved(&self) -> bool {
+        for (i, peers) in PEERS.iter().enumerate() {
+            let cell = self.get_flat(i);
+            if cell.is_none() {
+                return false;
+            }
+            for peer in peers {
+                if self.get_flat(*peer) == cell {
+                    return false;
+                }
+            }
+        }
+        true
     }
 }
 impl Display for Grid {
