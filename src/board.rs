@@ -33,7 +33,7 @@ impl Digit {
 
 #[derive(Clone)]
 pub struct Grid {
-    cells: [Option<Digit>; 81],
+    pub cells: [Option<Digit>; 81],
 }
 impl Grid {
     pub fn get(&self, row: usize, col: usize) -> Option<Digit> {

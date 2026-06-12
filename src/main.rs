@@ -22,6 +22,8 @@ struct Cli {
 enum Commands {
     // Solve a file containing Sudoku puzzles
     Solve { file: String },
+    // Display the encoding of a Sudoku puzzle
+    Display { encoding: String },
 }
 
 fn solve(puzzle: &str) -> String {
@@ -29,6 +31,20 @@ fn solve(puzzle: &str) -> String {
     let mut solver = Solver::new(grid);
     solver.solve();
     solver.grid().encode()
+}
+
+fn run_display(encoding: &str) {
+    let grid = Grid::from_encoding(encoding);
+    let filled = grid.count_fixed();
+    let solved = grid.is_solved();
+    println!("{}", grid);
+    if filled == 81 {
+        if solved {
+            println!("Sudoku is correctly solved :)");
+        } else {
+            println!("Sudoku is wrong :(");
+        }
+    }
 }
 
 fn run_solve(file_path: &str) -> Result<(), Box<dyn std::error::Error>> {
@@ -79,6 +95,9 @@ fn main() {
                 eprintln!("error: {}", e);
                 std::process::exit(1);
             }
+        }
+        Commands::Display { encoding } => {
+            run_display(&encoding);
         }
     }
 }
